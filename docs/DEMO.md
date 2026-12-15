@@ -118,15 +118,20 @@ npm run test:e2e
 cd ..
 ```
 
-CI uses generated inputs for browser error/partial-result checks; it does not
-download research recordings or weights. For real-data verification, run the
-replay server on port 8017, then:
+The browser test in CI uses generated inputs. When the fourth request fails,
+the model comparison should still show 3 of 12 conditions analyzed as you
+move the playback slider. CI needs no research recordings or weights.
+
+For real-data verification, run the replay server on port 8017, then:
 
 ```sh
 python src/verify_replay.py --replay runs/replay --packages runs/serving --output runs/replay-check.json
 ```
 
-Optional real browser tests use `ACTIVITY_DEMO_URL=http://127.0.0.1:8017`.
+To test the running demo in a browser, set
+`ACTIVITY_DEMO_URL=http://127.0.0.1:8017` and run `npm run test:e2e` in `web/`.
+The test waits for all 24 conditions to finish, starts a prediction export
+and verifies that switching recordings clears the previous analysis.
 `ACTIVITY_BROWSER_CHANNEL=msedge` uses installed Edge on Windows; otherwise
 Playwright uses its installed Chromium. See [release evidence](../results/release)
 and [model limitations](MODEL_CARD.md). Use trusted local inputs; the service

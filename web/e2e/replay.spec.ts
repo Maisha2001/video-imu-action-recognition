@@ -1,11 +1,13 @@
-import {test, expect} from '@playwright/test';
+import {test, expect, type Page} from '@playwright/test';
+
+const analysisStatus = (page: Page) => page.locator('.results').getByRole('status');
 
 test('real local recording supports model comparison and export',async({page})=>{
   test.skip(!process.env.ACTIVITY_DEMO_URL,'Requires prepared local data and serving packages');
   await page.goto('/');
   await expect(page.getByRole('heading',{name:'Watch the evidence unfold.'})).toBeVisible();
   await page.getByRole('button',{name:'Analyze recording',exact:true}).click();
-  await expect(page.getByRole('status')).toHaveText('24/24 conditions analyzed',{timeout:60000});
+  await expect(analysisStatus(page)).toHaveText('24/24 conditions analyzed',{timeout:60000});
   await expect(page.locator('.prediction .decision')).toHaveCount(6);
   await page.getByRole('button',{name:'100%',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Predictions after 100% of the recording'})).toBeVisible();
@@ -14,6 +16,7 @@ test('real local recording supports model comparison and export',async({page})=>
   expect((await download).suggestedFilename()).toContain('-predictions.json');
   await page.getByLabel('Recording',{exact:true}).selectOption('a22_s2_t1');
   await expect(page.locator('.pill')).toHaveText('Held-out action');
+  await expect(analysisStatus(page)).toHaveText('Run analysis to compare models');
   await expect(page.locator('.prediction .decision')).toHaveCount(0);
   await page.getByRole('button',{name:'Play replay'}).click();
   await expect(page.getByRole('button',{name:'Pause replay'})).toBeVisible();
@@ -37,10 +40,12 @@ test('failed and partial analysis never reveals later predictions',async({page})
   });
   await page.goto('/');await page.getByRole('button',{name:'Analyze recording',exact:true}).click();
   await expect(page.getByRole('alert')).toContainText('Inference busy');
+  await expect(analysisStatus(page)).toHaveText('3/12 conditions analyzed');
   await expect(page.locator('.decision')).toHaveCount(3);
   await page.getByRole('button',{name:'50%',exact:true}).click();
   await expect(page.locator('.decision')).toHaveCount(0);
   await expect(page.locator('.empty')).toHaveCount(3);
+  await expect(analysisStatus(page)).toHaveText('3/12 conditions analyzed');
   await page.setViewportSize({width:390,height:844});
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
 });
